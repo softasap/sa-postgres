@@ -1,38 +1,36 @@
 ---
 - hosts: www
-  gather_facts: False
+  gather_facts: false
 
   vars:
-    - root_dir: ..
-
+    - root_dir: "{{ playbook_dir }}"
 
   pre_tasks:
-    - ansible.builtin.debug: msg="Pre tasks section"
+    - name: ANSIBLE PYTHON | install python 3 if needed
+      ansible.builtin.raw: test -e /usr/bin/python3 || (apt -qqy update && apt install -qy python3)
+      become: true
+      changed_when: false
 
-    - name: ANSIBLE PYTHON | install python 2
-      raw: test -e /usr/bin/python || (apt -qqy update && apt install -qy python-minimal)
+    - name: UNPRIVILEGED USERS | Get acl dependency (ansible unprivileged user operations magic)
+      ansible.builtin.apt:
+        name: acl
+        state: present
       become: true
 
-    - name:  UNPRIVILEGED USERS | Get acl dependency (ansible unprivileged user operations magic)
-      ansible.builtin.apt: pkg="acl"
-      become: true
-
-    - name: gather facts
-      setup:
+    - name: Gather facts
+      ansible.builtin.setup:
 
   roles:
-     - {
-         role: "sa-postgres",
-         tags: ["create", "update"],
-         option_create_app_user: true,
-         postgresql_listen_addresses: "*",
-         db_host: localhost,
-         db_user: app_user,
-         db_password: app_password,
-         db_name: app_database,
-         db_user_role: "CREATEDB,NOSUPERUSER"
-       }
+    - role: "sa-postgres"
+      tags: ["create", "update"]
+      option_create_app_user: true
+      postgresql_listen_addresses: "*"
+      db_host: localhost
+      db_user: app_user
+      db_password: app_password
+      db_name: app_database
+      db_user_role: "CREATEDB,NOSUPERUSER"
 
   tasks:
-
-    - ansible.builtin.debug: msg="Tasks section"
+    - ansible.builtin.debug:
+        msg: "Tasks section"

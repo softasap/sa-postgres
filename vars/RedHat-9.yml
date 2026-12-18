@@ -1,0 +1,4 @@
+---
+# Rocky/RHEL 9 appstream default is PostgreSQL 13; the role default
+# (postgresql_version) comes from the PGDG repo via the non-standard path.
+postgresql_base_version: "13"

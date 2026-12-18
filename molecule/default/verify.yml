@@ -1,0 +1,76 @@
+---
+# Verify playbook. Runs as part of `molecule test` after converge + idempotence.
+- name: Verify role under test
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    pg_bin: "{{ '/usr/bin' if ansible_os_family == 'Debian' else '/usr/pgsql-19/bin' }}"
+    pg_pkg: "{{ 'postgresql-19' if ansible_os_family == 'Debian' else 'postgresql19-server' }}"
+    pg_service: "{{ 'postgresql@19-main' if ansible_os_family == 'Debian' else 'postgresql-19' }}"
+    pg_conf_dir: "{{ '/etc/postgresql/19/main' if ansible_os_family == 'Debian' else '/var/lib/pgsql/19/data' }}"
+    pg_pgversion: "{{ '/var/lib/postgresql/19/main/PG_VERSION' if ansible_os_family == 'Debian' else '/var/lib/pgsql/19/data/PG_VERSION' }}"
+  tasks:
+    - name: Verify | Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Verify | Collect package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert PostgreSQL package installed
+      ansible.builtin.assert:
+        that:
+          - pg_pkg in ansible_facts.packages
+        fail_msg: "{{ pg_pkg }} is not installed"
+
+    - name: Verify | Collect service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify | Assert PostgreSQL cluster service active
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[pg_service ~ '.service'].state == 'running'
+        fail_msg: "{{ pg_service }}.service is not running"
+      when: ansible_facts.services[pg_service ~ '.service'] is defined
+
+    - name: Verify | Report PostgreSQL client version
+      ansible.builtin.command: "{{ pg_bin }}/psql --version"
+      changed_when: false
+      register: psql_version
+
+    - name: Verify | Assert PostgreSQL major version
+      ansible.builtin.assert:
+        that:
+          - "'19' in psql_version.stdout"
+        fail_msg: "expected psql 19, got {{ psql_version.stdout }}"
+
+    - name: Verify | Server accepts connections
+      ansible.builtin.command: "{{ pg_bin }}/pg_isready -q"
+      changed_when: false
+      register: pg_isready
+
+    - name: Verify | Assert PostgreSQL is ready
+      ansible.builtin.assert:
+        that:
+          - pg_isready.rc == 0
+        fail_msg: "pg_isready failed"
+
+    - name: Verify | Check config and data layout
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ pg_conf_dir }}/postgresql.conf"
+        - "{{ pg_conf_dir }}/pg_hba.conf"
+        - "{{ pg_pgversion }}"
+      register: pg_layout
+
+    - name: Verify | Assert layout paths exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "missing {{ item.item }}"
+      loop: "{{ pg_layout.results }}"
+      loop_control:
+        label: "{{ item.item }}"
