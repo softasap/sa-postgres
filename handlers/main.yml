@@ -2,7 +2,10 @@
 # handlers file for sa.postgres
 
   - name: restart postgres
-    ansible.builtin.service: name="{{ postgresql_service_name }}" state=started enabled=yes
+    ansible.builtin.service:
+      name: "{{ postgresql_service_name }}"
+      state: restarted
+      enabled: true
     become: true
     when: docker_test is not defined
     tags:
