@@ -9,7 +9,7 @@ Possible overrides:
 
   option_create_app_user: false
 
-  postgresql_version: 9.4
+  postgresql_version: 19
 
   postgresql_listen_addresses: localhost  # * for any address
 
@@ -57,7 +57,7 @@ Advanced:
          db_host: localhost,
          db_user: app_user,
          db_password: app_password,
-         db_name: app_database,         
+         db_name: app_database,
 
          postgres_app_network: "192.168.0.1/32",
          postgres_app_network_regex: "192\.168\.0\.1\/32",

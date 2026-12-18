@@ -1,0 +1,52 @@
+---
+# Verify playbook for the docker scenario.
+# Same shape as molecule/default/verify.yml, minus service checks —
+# containers may lack systemd as PID 1 and role handlers skip restarts
+# when docker_test is defined.
+- name: Verify role under test (docker)
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Verify | Collect package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert PostgreSQL package installed
+      ansible.builtin.assert:
+        that:
+          - "'postgresql-19' in ansible_facts.packages"
+        fail_msg: "postgresql-19 is not installed"
+
+    - name: Verify | Report PostgreSQL client version
+      ansible.builtin.command: /usr/bin/psql --version
+      changed_when: false
+      register: psql_version
+
+    - name: Verify | Assert PostgreSQL major version
+      ansible.builtin.assert:
+        that:
+          - "'19' in psql_version.stdout"
+        fail_msg: "expected psql 19, got {{ psql_version.stdout }}"
+
+    - name: Verify | Check config and data layout
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/postgresql/19/main/postgresql.conf
+        - /etc/postgresql/19/main/pg_hba.conf
+        - /var/lib/postgresql/19/main/PG_VERSION
+      register: pg_layout
+
+    - name: Verify | Assert layout paths exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "missing {{ item.item }}"
+      loop: "{{ pg_layout.results }}"
+      loop_control:
+        label: "{{ item.item }}"

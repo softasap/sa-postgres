@@ -6,6 +6,7 @@ ignore: |
   molecule
   .travis.yml
   .github
+  .ai-files
 
 rules:
   braces: {max-spaces-inside: 1, level: error}
