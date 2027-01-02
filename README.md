@@ -1,7 +1,7 @@
 SA-POSTGRES
 ===========
 
-[![Build Status](https://travis-ci.org/softasap/sa-postgres.svg?branch=master)](https://travis-ci.org/softasap/sa-postgres)
+[![Build Status](https://github.com/softasap/sa-postgres/workflows/CI/badge.svg?event=push)](https://github.com/softasap/sa-postgres/actions?query=workflow%3ACI)
 
 Possible overrides:
 
